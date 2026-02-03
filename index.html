@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guide TLS & Mutual TLS</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span>TLS & mTLS Guide</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="#intro">Introduction</a></li>
+            <li><a href="#tls">TLS</a></li>
+            <li><a href="#mtls">Mutual TLS</a></li>
+            <li><a href="#stores">Keystores</a></li>
+            <li><a href="#keytool">Keytool</a></li>
+        </ul>
+    </nav>
+
+    <header class="hero">
+        <div class="hero-content">
+            <h1>Comprendre <span class="gradient-text">TLS</span> et <span class="gradient-text">Mutual TLS</span></h1>
+            <p class="hero-subtitle">Guide complet pour sécuriser les communications dans votre infrastructure d'entreprise</p>
+            <div class="hero-badges">
+                <span class="badge">Certificats X.509</span>
+                <span class="badge">PKI</span>
+                <span class="badge">Chiffrement</span>
+                <span class="badge">Authentification</span>
+            </div>
+        </div>
+        <div class="hero-illustration">
+            <svg viewBox="0 0 400 300" class="hero-svg">
+                <!-- Serveur -->
+                <rect x="280" y="100" width="100" height="120" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
+                <rect x="290" y="115" width="80" height="8" rx="2" fill="#3b82f6" opacity="0.5"/>
+                <rect x="290" y="130" width="60" height="8" rx="2" fill="#3b82f6" opacity="0.3"/>
+                <rect x="290" y="145" width="70" height="8" rx="2" fill="#3b82f6" opacity="0.4"/>
+                <circle cx="330" cy="190" r="15" fill="#10b981" opacity="0.2"/>
+                <path d="M323 190 L328 195 L338 185" stroke="#10b981" stroke-width="2" fill="none"/>
+                <text x="330" y="240" text-anchor="middle" fill="#94a3b8" font-size="12">Serveur</text>
+
+                <!-- Client -->
+                <rect x="20" y="110" width="90" height="60" rx="8" fill="#1e293b" stroke="#8b5cf6" stroke-width="2"/>
+                <rect x="35" y="170" width="60" height="8" rx="4" fill="#1e293b" stroke="#8b5cf6" stroke-width="1"/>
+                <circle cx="65" cy="140" r="12" fill="#8b5cf6" opacity="0.3"/>
+                <path d="M60 137 L65 145 L75 135" stroke="#8b5cf6" stroke-width="2" fill="none" opacity="0"/>
+                <text x="65" y="200" text-anchor="middle" fill="#94a3b8" font-size="12">Client</text>
+
+                <!-- Connexion sécurisée -->
+                <path d="M110 140 Q200 80 280 140" stroke="url(#gradient1)" stroke-width="3" fill="none" stroke-dasharray="8,4">
+                    <animate attributeName="stroke-dashoffset" from="24" to="0" dur="1s" repeatCount="indefinite"/>
+                </path>
+                <path d="M280 160 Q200 220 110 160" stroke="url(#gradient2)" stroke-width="3" fill="none" stroke-dasharray="8,4">
+                    <animate attributeName="stroke-dashoffset" from="0" to="24" dur="1s" repeatCount="indefinite"/>
+                </path>
+
+                <!-- Cadenas central -->
+                <g transform="translate(175, 110)">
+                    <rect x="0" y="20" width="50" height="40" rx="5" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+                    <path d="M10 20 V12 A15 15 0 0 1 40 12 V20" stroke="#f59e0b" stroke-width="3" fill="none"/>
+                    <circle cx="25" cy="38" r="6" fill="#f59e0b"/>
+                    <rect x="23" y="38" width="4" height="12" fill="#f59e0b"/>
+                </g>
+
+                <defs>
+                    <linearGradient id="gradient1" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#8b5cf6"/>
+                        <stop offset="100%" stop-color="#3b82f6"/>
+                    </linearGradient>
+                    <linearGradient id="gradient2" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#3b82f6"/>
+                        <stop offset="100%" stop-color="#8b5cf6"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </div>
+    </header>
+
+    <main>
+        <!-- Section Introduction -->
+        <section id="intro" class="section">
+            <div class="section-header">
+                <h2>Introduction à la sécurité des communications</h2>
+                <p>Dans une infrastructure d'entreprise, la sécurisation des échanges entre applications est primordiale</p>
+            </div>
+
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-icon blue">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                    </div>
+                    <h3>Confidentialité</h3>
+                    <p>Les données échangées sont chiffrées et ne peuvent être lues que par les parties autorisées.</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-icon green">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                    </div>
+                    <h3>Intégrité</h3>
+                    <p>Les messages ne peuvent pas être modifiés pendant le transit sans être détectés.</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-icon purple">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </div>
+                    <h3>Authentification</h3>
+                    <p>L'identité des parties communicantes est vérifiée grâce aux certificats.</p>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <div class="info-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="16" x2="12" y2="12"/>
+                        <line x1="12" y1="8" x2="12.01" y2="8"/>
+                    </svg>
+                </div>
+                <div class="info-content">
+                    <h4>PKI d'entreprise</h4>
+                    <p>Votre entreprise dispose d'une <strong>Infrastructure à Clés Publiques (PKI)</strong> avec un certificat racine (Root CA) et des certificats intermédiaires. Cette chaîne de confiance permet de signer les certificats de chaque serveur et client du réseau.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section Chaîne de certificats -->
+        <section id="chain" class="section section-dark">
+            <div class="section-header">
+                <h2>Chaîne de certificats</h2>
+                <p>Comment la confiance est établie dans votre infrastructure</p>
+            </div>
+
+            <div class="certificate-chain">
+                <div class="cert-node root">
+                    <div class="cert-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                            <path d="M2 17l10 5 10-5"/>
+                            <path d="M2 12l10 5 10-5"/>
+                        </svg>
+                    </div>
+                    <div class="cert-info">
+                        <span class="cert-label">Root CA</span>
+                        <span class="cert-name">Certificat Racine</span>
+                        <span class="cert-desc">Auto-signé, stocké hors-ligne</span>
+                    </div>
+                </div>
+
+                <div class="chain-arrow">
+                    <svg viewBox="0 0 24 60" fill="none" stroke="#3b82f6" stroke-width="2">
+                        <line x1="12" y1="0" x2="12" y2="50"/>
+                        <polyline points="6,44 12,56 18,44"/>
+                    </svg>
+                    <span>signe</span>
+                </div>
+
+                <div class="cert-node intermediate">
+                    <div class="cert-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/>
+                            <path d="M12 8v8"/>
+                            <path d="M8 12h8"/>
+                        </svg>
+                    </div>
+                    <div class="cert-info">
+                        <span class="cert-label">Intermediate CA</span>
+                        <span class="cert-name">Certificat Intermédiaire</span>
+                        <span class="cert-desc">Signé par Root CA</span>
+                    </div>
+                </div>
+
+                <div class="chain-arrow">
+                    <svg viewBox="0 0 24 60" fill="none" stroke="#8b5cf6" stroke-width="2">
+                        <line x1="12" y1="0" x2="12" y2="50"/>
+                        <polyline points="6,44 12,56 18,44"/>
+                    </svg>
+                    <span>signe</span>
+                </div>
+
+                <div class="cert-nodes-row">
+                    <div class="cert-node endpoint server">
+                        <div class="cert-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                                <line x1="8" y1="21" x2="16" y2="21"/>
+                                <line x1="12" y1="17" x2="12" y2="21"/>
+                            </svg>
+                        </div>
+                        <div class="cert-info">
+                            <span class="cert-label">Server Cert</span>
+                            <span class="cert-name">api.entreprise.local</span>
+                        </div>
+                    </div>
+
+                    <div class="cert-node endpoint client">
+                        <div class="cert-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="5" y="2" width="14" height="20" rx="2"/>
+                                <line x1="12" y1="18" x2="12.01" y2="18"/>
+                            </svg>
+                        </div>
+                        <div class="cert-info">
+                            <span class="cert-label">Client Cert</span>
+                            <span class="cert-name">app-finance.local</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section TLS -->
+        <section id="tls" class="section">
+            <div class="section-header">
+                <h2>TLS - Transport Layer Security</h2>
+                <p>Le protocole standard pour sécuriser les communications réseau</p>
+            </div>
+
+            <div class="tls-explanation">
+                <div class="tls-text">
+                    <h3>Qu'est-ce que TLS ?</h3>
+                    <p>TLS (anciennement SSL) est un protocole cryptographique qui assure la sécurité des communications sur un réseau. Il est utilisé notamment pour HTTPS.</p>
+
+                    <div class="feature-list">
+                        <div class="feature-item">
+                            <span class="feature-number">1</span>
+                            <div>
+                                <strong>Authentification du serveur</strong>
+                                <p>Le client vérifie l'identité du serveur via son certificat</p>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <span class="feature-number">2</span>
+                            <div>
+                                <strong>Échange de clés sécurisé</strong>
+                                <p>Négociation d'une clé de session via cryptographie asymétrique</p>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <span class="feature-number">3</span>
+                            <div>
+                                <strong>Chiffrement symétrique</strong>
+                                <p>Les données sont chiffrées avec la clé de session (AES)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h3 class="subsection-title">Le Handshake TLS 1.3</h3>
+
+            <div class="handshake-diagram">
+                <div class="handshake-column client-col">
+                    <div class="endpoint-header">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="5" y="2" width="14" height="20" rx="2"/>
+                            <line x1="12" y1="18" x2="12.01" y2="18"/>
+                        </svg>
+                        <span>Client</span>
+                    </div>
+                </div>
+
+                <div class="handshake-column messages-col">
+                    <div class="message msg-right" data-step="1">
+                        <div class="message-arrow right"></div>
+                        <div class="message-content">
+                            <span class="message-name">ClientHello</span>
+                            <ul class="message-details">
+                                <li>Versions TLS supportées</li>
+                                <li>Cipher suites proposées</li>
+                                <li>Client Random</li>
+                                <li>Key Share (clé publique ECDHE)</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="message msg-left" data-step="2">
+                        <div class="message-arrow left"></div>
+                        <div class="message-content">
+                            <span class="message-name">ServerHello</span>
+                            <ul class="message-details">
+                                <li>Version TLS choisie</li>
+                                <li>Cipher suite sélectionnée</li>
+                                <li>Server Random</li>
+                                <li>Key Share (clé publique ECDHE)</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="message msg-left encrypted" data-step="3">
+                        <div class="message-arrow left"></div>
+                        <div class="message-content">
+                            <span class="message-name">EncryptedExtensions</span>
+                            <span class="encrypted-badge">Chiffré</span>
+                        </div>
+                    </div>
+
+                    <div class="message msg-left encrypted" data-step="4">
+                        <div class="message-arrow left"></div>
+                        <div class="message-content">
+                            <span class="message-name">Certificate</span>
+                            <ul class="message-details">
+                                <li>Certificat du serveur</li>
+                                <li>Chaîne de certificats</li>
+                            </ul>
+                            <span class="encrypted-badge">Chiffré</span>
+                        </div>
+                    </div>
+
+                    <div class="message msg-left encrypted" data-step="5">
+                        <div class="message-arrow left"></div>
+                        <div class="message-content">
+                            <span class="message-name">CertificateVerify</span>
+                            <ul class="message-details">
+                                <li>Signature prouvant la possession de la clé privée</li>
+                            </ul>
+                            <span class="encrypted-badge">Chiffré</span>
+                        </div>
+                    </div>
+
+                    <div class="message msg-left encrypted" data-step="6">
+                        <div class="message-arrow left"></div>
+                        <div class="message-content">
+                            <span class="message-name">Finished</span>
+                            <ul class="message-details">
+                                <li>MAC de tous les messages</li>
+                            </ul>
+                            <span class="encrypted-badge">Chiffré</span>
+                        </div>
+                    </div>
+
+                    <div class="message msg-right encrypted" data-step="7">
+                        <div class="message-arrow right"></div>
+                        <div class="message-content">
+                            <span class="message-name">Finished</span>
+                            <ul class="message-details">
+                                <li>MAC de tous les messages</li>
+                            </ul>
+                            <span class="encrypted-badge">Chiffré</span>
+                        </div>
+                    </div>
+
+                    <div class="handshake-complete">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                        <span>Handshake terminé - Canal sécurisé établi</span>
+                    </div>
+
+                    <div class="message msg-bidirectional encrypted" data-step="8">
+                        <div class="message-content">
+                            <span class="message-name">Application Data</span>
+                            <ul class="message-details">
+                                <li>Données applicatives chiffrées (AES-GCM)</li>
+                            </ul>
+                            <span class="encrypted-badge">Chiffré</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="handshake-column server-col">
+                    <div class="endpoint-header">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="3" width="20" height="14" rx="2"/>
+                            <line x1="8" y1="21" x2="16" y2="21"/>
+                            <line x1="12" y1="17" x2="12" y2="21"/>
+                        </svg>
+                        <span>Serveur</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-box" style="margin-top: 2rem;">
+                <div class="info-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                </div>
+                <div class="info-content">
+                    <h4>Échange des clés publiques (ECDHE)</h4>
+                    <p>Deux types de clés publiques interviennent dans le handshake TLS :</p>
+                    <ul style="margin-top: 0.75rem; margin-left: 1rem;">
+                        <li style="margin-bottom: 0.5rem;"><strong>Clé publique éphémère (Key Share)</strong> : Générée à chaque connexion pour l'échange ECDHE. Le client et le serveur s'échangent leurs clés publiques éphémères dans ClientHello et ServerHello. Chacun combine sa clé privée éphémère avec la clé publique de l'autre pour calculer le même <em>shared secret</em>.</li>
+                        <li style="margin-bottom: 0.5rem;"><strong>Clé publique du certificat</strong> : Contenue dans le certificat X.509, elle sert uniquement à <em>authentifier</em> le serveur (et le client en mTLS). Le serveur signe avec sa clé privée (CertificateVerify), le client vérifie avec la clé publique du certificat.</li>
+                    </ul>
+                    <p style="margin-top: 0.75rem;"><strong>Forward Secrecy</strong> : Les clés éphémères sont détruites après le handshake. Même si la clé privée du certificat est compromise plus tard, les sessions passées restent sécurisées.</p>
+                </div>
+            </div>
+
+            <!-- Schéma ECDHE -->
+            <div style="background: var(--bg-card); border-radius: var(--border-radius-lg); padding: 2rem; margin-top: 2rem;">
+                <h4 style="text-align: center; margin-bottom: 1.5rem;">Échange de clés Diffie-Hellman Éphémère (ECDHE)</h4>
+                <svg viewBox="0 0 800 380" style="width: 100%; max-width: 800px; margin: 0 auto; display: block;">
+                    <defs>
+                        <linearGradient id="gradClient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#8b5cf6;stop-opacity:0.2"/>
+                            <stop offset="100%" style="stop-color:#8b5cf6;stop-opacity:0.05"/>
+                        </linearGradient>
+                        <linearGradient id="gradServer" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:0.2"/>
+                            <stop offset="100%" style="stop-color:#3b82f6;stop-opacity:0.05"/>
+                        </linearGradient>
+                        <linearGradient id="gradShared" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#10b981;stop-opacity:0.3"/>
+                            <stop offset="100%" style="stop-color:#10b981;stop-opacity:0.1"/>
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Client side -->
+                    <rect x="20" y="20" width="240" height="280" rx="12" fill="url(#gradClient)" stroke="#8b5cf6" stroke-width="2"/>
+                    <text x="140" y="50" text-anchor="middle" fill="#a78bfa" font-weight="600" font-size="16">CLIENT</text>
+
+                    <rect x="40" y="70" width="200" height="50" rx="8" fill="#1e1e2e" stroke="#f59e0b" stroke-width="1.5"/>
+                    <text x="140" y="92" text-anchor="middle" fill="#f59e0b" font-size="11">Clé privée éphémère</text>
+                    <text x="140" y="108" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="600">a (secrète)</text>
+
+                    <rect x="40" y="130" width="200" height="50" rx="8" fill="#1e1e2e" stroke="#10b981" stroke-width="1.5"/>
+                    <text x="140" y="152" text-anchor="middle" fill="#10b981" font-size="11">Clé publique éphémère</text>
+                    <text x="140" y="168" text-anchor="middle" fill="#34d399" font-size="13" font-weight="600">A = g^a mod p</text>
+
+                    <rect x="40" y="210" width="200" height="60" rx="8" fill="#1e1e2e" stroke="#64748b" stroke-width="1"/>
+                    <text x="140" y="232" text-anchor="middle" fill="#94a3b8" font-size="11">Calcul avec B reçu</text>
+                    <text x="140" y="252" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="500">S = B^a mod p</text>
+
+                    <!-- Server side -->
+                    <rect x="540" y="20" width="240" height="280" rx="12" fill="url(#gradServer)" stroke="#3b82f6" stroke-width="2"/>
+                    <text x="660" y="50" text-anchor="middle" fill="#60a5fa" font-weight="600" font-size="16">SERVEUR</text>
+
+                    <rect x="560" y="70" width="200" height="50" rx="8" fill="#1e1e2e" stroke="#f59e0b" stroke-width="1.5"/>
+                    <text x="660" y="92" text-anchor="middle" fill="#f59e0b" font-size="11">Clé privée éphémère</text>
+                    <text x="660" y="108" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="600">b (secrète)</text>
+
+                    <rect x="560" y="130" width="200" height="50" rx="8" fill="#1e1e2e" stroke="#10b981" stroke-width="1.5"/>
+                    <text x="660" y="152" text-anchor="middle" fill="#10b981" font-size="11">Clé publique éphémère</text>
+                    <text x="660" y="168" text-anchor="middle" fill="#34d399" font-size="13" font-weight="600">B = g^b mod p</text>
+
+                    <rect x="560" y="210" width="200" height="60" rx="8" fill="#1e1e2e" stroke="#64748b" stroke-width="1"/>
+                    <text x="660" y="232" text-anchor="middle" fill="#94a3b8" font-size="11">Calcul avec A reçu</text>
+                    <text x="660" y="252" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="500">S = A^b mod p</text>
+
+                    <!-- Exchange arrows -->
+                    <g>
+                        <path d="M240 145 Q400 100 540 145" fill="none" stroke="#10b981" stroke-width="2" marker-end="url(#arrowGreen)"/>
+                        <text x="400" y="95" text-anchor="middle" fill="#34d399" font-size="12" font-weight="500">Clé publique A</text>
+                    </g>
+                    <g>
+                        <path d="M540 165 Q400 210 240 165" fill="none" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrowBlue)"/>
+                        <text x="400" y="225" text-anchor="middle" fill="#60a5fa" font-size="12" font-weight="500">Clé publique B</text>
+                    </g>
+
+                    <defs>
+                        <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                            <path d="M0,0 L0,6 L9,3 z" fill="#10b981"/>
+                        </marker>
+                        <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                            <path d="M0,0 L0,6 L9,3 z" fill="#60a5fa"/>
+                        </marker>
+                    </defs>
+
+                    <!-- Arrows to shared secret -->
+                    <path d="M140 270 L140 310 L320 340" fill="none" stroke="#10b981" stroke-width="2"/>
+                    <path d="M660 270 L660 310 L480 340" fill="none" stroke="#10b981" stroke-width="2"/>
+
+                    <!-- Shared secret -->
+                    <rect x="300" y="320" width="200" height="50" rx="10" fill="url(#gradShared)" stroke="#10b981" stroke-width="2"/>
+                    <text x="400" y="342" text-anchor="middle" fill="#10b981" font-size="11">Shared Secret identique</text>
+                    <text x="400" y="360" text-anchor="middle" fill="#34d399" font-size="14" font-weight="600">S = g^(ab) mod p</text>
+
+                    <!-- Note -->
+                    <text x="400" y="390" text-anchor="middle" fill="#64748b" font-size="10" font-style="italic">Les clés privées a et b ne transitent jamais sur le réseau</text>
+                </svg>
+            </div>
+
+            <div class="key-derivation">
+                <h4>Dérivation des clés</h4>
+                <div class="derivation-flow">
+                    <div class="derivation-input">
+                        <span>Client Random</span>
+                        <span>+</span>
+                        <span>Server Random</span>
+                        <span>+</span>
+                        <span>ECDHE Shared Secret</span>
+                    </div>
+                    <div class="derivation-arrow">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="5" x2="12" y2="19"/>
+                            <polyline points="19 12 12 19 5 12"/>
+                        </svg>
+                        <span>HKDF</span>
+                    </div>
+                    <div class="derivation-output">
+                        <div class="derived-key">
+                            <span class="key-name">Client Write Key</span>
+                            <span class="key-use">Chiffre les données client → serveur</span>
+                        </div>
+                        <div class="derived-key">
+                            <span class="key-name">Server Write Key</span>
+                            <span class="key-use">Chiffre les données serveur → client</span>
+                        </div>
+                        <div class="derived-key">
+                            <span class="key-name">Client Write IV</span>
+                            <span class="key-use">Vecteur d'initialisation client</span>
+                        </div>
+                        <div class="derived-key">
+                            <span class="key-name">Server Write IV</span>
+                            <span class="key-use">Vecteur d'initialisation serveur</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section mTLS -->
+        <section id="mtls" class="section section-dark">
+            <div class="section-header">
+                <h2>Mutual TLS (mTLS)</h2>
+                <p>Authentification bidirectionnelle pour une sécurité renforcée</p>
+            </div>
+
+            <div class="comparison-container">
+                <div class="comparison-card">
+                    <div class="comparison-header tls">
+                        <h3>TLS Standard</h3>
+                        <span class="comparison-badge">Authentification serveur uniquement</span>
+                    </div>
+                    <div class="comparison-diagram">
+                        <div class="comp-endpoint client">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="5" y="2" width="14" height="20" rx="2"/>
+                                <line x1="12" y1="18" x2="12.01" y2="18"/>
+                            </svg>
+                            <span>Client</span>
+                            <div class="cert-status none">Pas de certificat</div>
+                        </div>
+                        <div class="comp-arrow">
+                            <div class="arrow-line">
+                                <span class="arrow-label">Vérifie</span>
+                            </div>
+                        </div>
+                        <div class="comp-endpoint server">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                                <line x1="8" y1="21" x2="16" y2="21"/>
+                                <line x1="12" y1="17" x2="12" y2="21"/>
+                            </svg>
+                            <span>Serveur</span>
+                            <div class="cert-status has">Certificat présenté</div>
+                        </div>
+                    </div>
+                    <ul class="comparison-features">
+                        <li><span class="check">✓</span> Le client vérifie l'identité du serveur</li>
+                        <li><span class="cross">✗</span> Le serveur ne vérifie pas l'identité du client</li>
+                        <li><span class="check">✓</span> Adapté aux sites web publics</li>
+                    </ul>
+                </div>
+
+                <div class="comparison-card highlighted">
+                    <div class="comparison-header mtls">
+                        <h3>Mutual TLS</h3>
+                        <span class="comparison-badge">Authentification mutuelle</span>
+                    </div>
+                    <div class="comparison-diagram">
+                        <div class="comp-endpoint client">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="5" y="2" width="14" height="20" rx="2"/>
+                                <line x1="12" y1="18" x2="12.01" y2="18"/>
+                            </svg>
+                            <span>Client</span>
+                            <div class="cert-status has">Certificat présenté</div>
+                        </div>
+                        <div class="comp-arrow bidirectional">
+                            <div class="arrow-line top">
+                                <span class="arrow-label">Vérifie</span>
+                            </div>
+                            <div class="arrow-line bottom">
+                                <span class="arrow-label">Vérifie</span>
+                            </div>
+                        </div>
+                        <div class="comp-endpoint server">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                                <line x1="8" y1="21" x2="16" y2="21"/>
+                                <line x1="12" y1="17" x2="12" y2="21"/>
+                            </svg>
+                            <span>Serveur</span>
+                            <div class="cert-status has">Certificat présenté</div>
+                        </div>
+                    </div>
+                    <ul class="comparison-features">
+                        <li><span class="check">✓</span> Le client vérifie l'identité du serveur</li>
+                        <li><span class="check">✓</span> Le serveur vérifie l'identité du client</li>
+                        <li><span class="check">✓</span> Idéal pour les communications inter-services</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3 class="subsection-title">Handshake mTLS</h3>
+
+            <div class="mtls-handshake">
+                <div class="mtls-step" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h4>ClientHello</h4>
+                        <p>Le client initie la connexion avec ses paramètres cryptographiques</p>
+                    </div>
+                    <div class="step-direction right"></div>
+                </div>
+
+                <div class="mtls-step" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h4>ServerHello + Certificate + CertificateRequest</h4>
+                        <p>Le serveur répond avec son certificat et <strong>demande celui du client</strong></p>
+                    </div>
+                    <div class="step-direction left"></div>
+                </div>
+
+                <div class="mtls-step highlight" data-step="3">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h4>Certificate (Client)</h4>
+                        <p>Le client envoie son certificat pour s'authentifier auprès du serveur</p>
+                    </div>
+                    <div class="step-direction right"></div>
+                </div>
+
+                <div class="mtls-step highlight" data-step="4">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h4>CertificateVerify (Client)</h4>
+                        <p>Le client prouve qu'il possède la clé privée correspondant à son certificat</p>
+                    </div>
+                    <div class="step-direction right"></div>
+                </div>
+
+                <div class="mtls-step" data-step="5">
+                    <div class="step-number">5</div>
+                    <div class="step-content">
+                        <h4>Finished (échanges)</h4>
+                        <p>Les deux parties confirment l'établissement du canal sécurisé</p>
+                    </div>
+                    <div class="step-direction both"></div>
+                </div>
+            </div>
+
+            <div class="info-box warning">
+                <div class="info-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                </div>
+                <div class="info-content">
+                    <h4>Vérification du certificat client</h4>
+                    <p>Le serveur vérifie que le certificat client est signé par une CA de confiance (présente dans son TrustStore). Si la vérification échoue, la connexion est refusée.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section Keystore et TrustStore -->
+        <section id="stores" class="section">
+            <div class="section-header">
+                <h2>KeyStore et TrustStore</h2>
+                <p>Les conteneurs de clés et certificats en Java</p>
+            </div>
+
+            <div class="stores-comparison">
+                <div class="store-card keystore">
+                    <div class="store-header">
+                        <div class="store-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+                            </svg>
+                        </div>
+                        <h3>KeyStore</h3>
+                        <span class="store-subtitle">Identité propre</span>
+                    </div>
+
+                    <div class="store-content">
+                        <div class="store-purpose">
+                            <h4>Rôle</h4>
+                            <p>Contient <strong>votre identité</strong> : votre clé privée et votre certificat (avec sa chaîne). Utilisé pour <strong>prouver qui vous êtes</strong>.</p>
+                        </div>
+
+                        <div class="store-contains">
+                            <h4>Contenu</h4>
+                            <div class="store-item private">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                                </svg>
+                                <div>
+                                    <span class="item-name">Clé privée</span>
+                                    <span class="item-desc">Ne doit JAMAIS être partagée</span>
+                                </div>
+                            </div>
+                            <div class="store-item cert">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                    <path d="M12 18v-6"/>
+                                    <path d="M9 15l3 3 3-3"/>
+                                </svg>
+                                <div>
+                                    <span class="item-name">Certificat + chaîne</span>
+                                    <span class="item-desc">Votre certificat signé par la CA</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="store-usage">
+                            <h4>Utilisé par</h4>
+                            <ul>
+                                <li><strong>Serveur</strong> : pour s'authentifier auprès des clients</li>
+                                <li><strong>Client (mTLS)</strong> : pour s'authentifier auprès du serveur</li>
+                            </ul>
+                        </div>
+
+                        <div class="store-config">
+                            <h4>Configuration Java</h4>
+                            <code>
+                                <span class="prop">javax.net.ssl.keyStore</span>=keystore.jks<br>
+                                <span class="prop">javax.net.ssl.keyStorePassword</span>=*****
+                            </code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="store-card truststore">
+                    <div class="store-header">
+                        <div class="store-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                <path d="M9 12l2 2 4-4"/>
+                            </svg>
+                        </div>
+                        <h3>TrustStore</h3>
+                        <span class="store-subtitle">Confiance accordée</span>
+                    </div>
+
+                    <div class="store-content">
+                        <div class="store-purpose">
+                            <h4>Rôle</h4>
+                            <p>Contient les <strong>certificats de confiance</strong> (CA). Utilisé pour <strong>vérifier l'identité des autres</strong>.</p>
+                        </div>
+
+                        <div class="store-contains">
+                            <h4>Contenu</h4>
+                            <div class="store-item ca">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                                    <path d="M2 17l10 5 10-5"/>
+                                    <path d="M2 12l10 5 10-5"/>
+                                </svg>
+                                <div>
+                                    <span class="item-name">Certificat Root CA</span>
+                                    <span class="item-desc">Autorité racine de confiance</span>
+                                </div>
+                            </div>
+                            <div class="store-item ca">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                    <path d="M12 8v8"/>
+                                    <path d="M8 12h8"/>
+                                </svg>
+                                <div>
+                                    <span class="item-name">Certificats Intermédiaires</span>
+                                    <span class="item-desc">CA intermédiaires (optionnel)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="store-usage">
+                            <h4>Utilisé par</h4>
+                            <ul>
+                                <li><strong>Client</strong> : pour vérifier le certificat du serveur</li>
+                                <li><strong>Serveur (mTLS)</strong> : pour vérifier le certificat du client</li>
+                            </ul>
+                        </div>
+
+                        <div class="store-config">
+                            <h4>Configuration Java</h4>
+                            <code>
+                                <span class="prop">javax.net.ssl.trustStore</span>=truststore.jks<br>
+                                <span class="prop">javax.net.ssl.trustStorePassword</span>=*****
+                            </code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stores-diagram">
+                <h3>Flux d'utilisation en mTLS</h3>
+                <svg viewBox="0 0 900 400" class="stores-flow-svg">
+                    <!-- Client side -->
+                    <g class="client-side">
+                        <rect x="20" y="50" width="200" height="300" rx="10" fill="#1e1e2e" stroke="#8b5cf6" stroke-width="2"/>
+                        <text x="120" y="80" text-anchor="middle" fill="#fff" font-weight="600">CLIENT</text>
+
+                        <!-- Client KeyStore -->
+                        <rect x="40" y="100" width="160" height="90" rx="6" fill="#2d2d3d" stroke="#f59e0b" stroke-width="1.5"/>
+                        <text x="120" y="125" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="500">KeyStore Client</text>
+                        <text x="120" y="150" text-anchor="middle" fill="#94a3b8" font-size="11">🔐 Clé privée client</text>
+                        <text x="120" y="170" text-anchor="middle" fill="#94a3b8" font-size="11">📜 Cert client</text>
+
+                        <!-- Client TrustStore -->
+                        <rect x="40" y="210" width="160" height="90" rx="6" fill="#2d2d3d" stroke="#10b981" stroke-width="1.5"/>
+                        <text x="120" y="235" text-anchor="middle" fill="#10b981" font-size="12" font-weight="500">TrustStore Client</text>
+                        <text x="120" y="260" text-anchor="middle" fill="#94a3b8" font-size="11">✅ Root CA</text>
+                        <text x="120" y="280" text-anchor="middle" fill="#94a3b8" font-size="11">✅ Intermediate CA</text>
+                    </g>
+
+                    <!-- Server side -->
+                    <g class="server-side">
+                        <rect x="680" y="50" width="200" height="300" rx="10" fill="#1e1e2e" stroke="#3b82f6" stroke-width="2"/>
+                        <text x="780" y="80" text-anchor="middle" fill="#fff" font-weight="600">SERVEUR</text>
+
+                        <!-- Server KeyStore -->
+                        <rect x="700" y="100" width="160" height="90" rx="6" fill="#2d2d3d" stroke="#f59e0b" stroke-width="1.5"/>
+                        <text x="780" y="125" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="500">KeyStore Serveur</text>
+                        <text x="780" y="150" text-anchor="middle" fill="#94a3b8" font-size="11">🔐 Clé privée serveur</text>
+                        <text x="780" y="170" text-anchor="middle" fill="#94a3b8" font-size="11">📜 Cert serveur</text>
+
+                        <!-- Server TrustStore -->
+                        <rect x="700" y="210" width="160" height="90" rx="6" fill="#2d2d3d" stroke="#10b981" stroke-width="1.5"/>
+                        <text x="780" y="235" text-anchor="middle" fill="#10b981" font-size="12" font-weight="500">TrustStore Serveur</text>
+                        <text x="780" y="260" text-anchor="middle" fill="#94a3b8" font-size="11">✅ Root CA</text>
+                        <text x="780" y="280" text-anchor="middle" fill="#94a3b8" font-size="11">✅ Intermediate CA</text>
+                    </g>
+
+                    <!-- Arrows and flow -->
+                    <g class="flow-arrows">
+                        <!-- Client cert to Server TrustStore -->
+                        <path d="M200 145 Q450 50 700 255" stroke="#f59e0b" stroke-width="2" fill="none" stroke-dasharray="5,5">
+                            <animate attributeName="stroke-dashoffset" from="20" to="0" dur="2s" repeatCount="indefinite"/>
+                        </path>
+                        <text x="420" y="100" text-anchor="middle" fill="#f59e0b" font-size="11">Cert client envoyé</text>
+
+                        <!-- Server cert to Client TrustStore -->
+                        <path d="M700 145 Q450 350 200 255" stroke="#3b82f6" stroke-width="2" fill="none" stroke-dasharray="5,5">
+                            <animate attributeName="stroke-dashoffset" from="0" to="20" dur="2s" repeatCount="indefinite"/>
+                        </path>
+                        <text x="480" y="310" text-anchor="middle" fill="#3b82f6" font-size="11">Cert serveur envoyé</text>
+
+                        <!-- Verification icons -->
+                        <g transform="translate(430, 130)">
+                            <circle r="20" fill="#1e1e2e" stroke="#10b981" stroke-width="2"/>
+                            <path d="M-8 0 L-3 5 L8 -6" stroke="#10b981" stroke-width="2.5" fill="none"/>
+                        </g>
+                        <text x="450" y="170" text-anchor="middle" fill="#10b981" font-size="10">Vérifié par TrustStore</text>
+
+                        <g transform="translate(470, 270)">
+                            <circle r="20" fill="#1e1e2e" stroke="#10b981" stroke-width="2"/>
+                            <path d="M-8 0 L-3 5 L8 -6" stroke="#10b981" stroke-width="2.5" fill="none"/>
+                        </g>
+                        <text x="450" y="250" text-anchor="middle" fill="#10b981" font-size="10">Vérifié par TrustStore</text>
+                    </g>
+                </svg>
+            </div>
+        </section>
+
+        <!-- Section Keytool -->
+        <section id="keytool" class="section section-dark">
+            <div class="section-header">
+                <h2>Commandes Keytool</h2>
+                <p>Créer et gérer vos KeyStores et TrustStores</p>
+            </div>
+
+            <div class="keytool-intro">
+                <p><code>keytool</code> est l'utilitaire en ligne de commande fourni avec le JDK pour gérer les keystores.</p>
+            </div>
+
+            <div class="commands-section">
+                <h3>1. Création d'un KeyStore avec une nouvelle paire de clés</h3>
+                <div class="command-block">
+                    <div class="command-header">
+                        <span class="command-title">Générer une paire de clés RSA et un certificat auto-signé</span>
+                        <button class="copy-btn" onclick="copyCode(this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <pre><code>keytool -genkeypair \
+  -alias server-key \
+  -keyalg RSA \
+  -keysize 2048 \
+  -validity 365 \
+  -dname "CN=api.entreprise.local,OU=IT,O=Entreprise,L=Paris,C=FR" \
+  -keystore server-keystore.jks \
+  -storepass changeit \
+  -keypass changeit \
+  -storetype PKCS12</code></pre>
+                    <div class="command-explanation">
+                        <table>
+                            <tr><td><code>-alias</code></td><td>Nom unique pour identifier l'entrée dans le keystore</td></tr>
+                            <tr><td><code>-keyalg</code></td><td>Algorithme de clé (RSA, EC, DSA)</td></tr>
+                            <tr><td><code>-keysize</code></td><td>Taille de la clé en bits (2048 minimum recommandé)</td></tr>
+                            <tr><td><code>-validity</code></td><td>Durée de validité en jours</td></tr>
+                            <tr><td><code>-dname</code></td><td>Distinguished Name du certificat</td></tr>
+                            <tr><td><code>-storetype</code></td><td>Format du keystore (PKCS12 recommandé)</td></tr>
+                        </table>
+                    </div>
+                </div>
+
+                <h3>2. Générer une CSR (Certificate Signing Request)</h3>
+                <div class="command-block">
+                    <div class="command-header">
+                        <span class="command-title">Créer une demande de signature de certificat</span>
+                        <button class="copy-btn" onclick="copyCode(this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <pre><code>keytool -certreq \
+  -alias server-key \
+  -keystore server-keystore.jks \
+  -storepass changeit \
+  -file server.csr</code></pre>
+                    <div class="command-note">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="16" x2="12" y2="12"/>
+                            <line x1="12" y1="8" x2="12.01" y2="8"/>
+                        </svg>
+                        <span>Envoyez le fichier <code>server.csr</code> à votre CA pour signature</span>
+                    </div>
+                </div>
+
+                <h3>3. Importer le certificat signé dans le KeyStore</h3>
+                <div class="command-block">
+                    <div class="command-header">
+                        <span class="command-title">D'abord, importer la chaîne de CA</span>
+                        <button class="copy-btn" onclick="copyCode(this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <pre><code># Importer le certificat Root CA
+keytool -importcert \
+  -alias root-ca \
+  -file root-ca.crt \
+  -keystore server-keystore.jks \
+  -storepass changeit \
+  -trustcacerts \
+  -noprompt
+
+# Importer le certificat Intermediate CA
+keytool -importcert \
+  -alias intermediate-ca \
+  -file intermediate-ca.crt \
+  -keystore server-keystore.jks \
+  -storepass changeit \
+  -trustcacerts \
+  -noprompt</code></pre>
+                </div>
+
+                <div class="command-block">
+                    <div class="command-header">
+                        <span class="command-title">Puis, importer le certificat signé</span>
+                        <button class="copy-btn" onclick="copyCode(this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <pre><code>keytool -importcert \
+  -alias server-key \
+  -file server-signed.crt \
+  -keystore server-keystore.jks \
+  -storepass changeit</code></pre>
+                    <div class="command-note warning">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                        <span>L'alias doit correspondre à celui de la clé privée existante</span>
+                    </div>
+                </div>
+
+                <h3>4. Créer un TrustStore</h3>
+                <div class="command-block">
+                    <div class="command-header">
+                        <span class="command-title">Importer les certificats CA de confiance</span>
+                        <button class="copy-btn" onclick="copyCode(this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <pre><code># Créer le TrustStore avec le Root CA
+keytool -importcert \
+  -alias root-ca \
+  -file root-ca.crt \
+  -keystore truststore.jks \
+  -storepass changeit \
+  -storetype PKCS12 \
+  -noprompt
+
+# Ajouter le certificat Intermediate CA
+keytool -importcert \
+  -alias intermediate-ca \
+  -file intermediate-ca.crt \
+  -keystore truststore.jks \
+  -storepass changeit \
+  -noprompt</code></pre>
+                </div>
+
+                <h3>5. Commandes utiles de consultation</h3>
+                <div class="command-block">
+                    <div class="command-header">
+                        <span class="command-title">Lister le contenu d'un keystore</span>
+                        <button class="copy-btn" onclick="copyCode(this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <pre><code>keytool -list \
+  -keystore server-keystore.jks \
+  -storepass changeit \
+  -v</code></pre>
+                </div>
+
+                <div class="command-block">
+                    <div class="command-header">
+                        <span class="command-title">Afficher les détails d'un certificat</span>
+                        <button class="copy-btn" onclick="copyCode(this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <pre><code>keytool -printcert -file server-signed.crt</code></pre>
+                </div>
+
+                <div class="command-block">
+                    <div class="command-header">
+                        <span class="command-title">Exporter un certificat depuis un keystore</span>
+                        <button class="copy-btn" onclick="copyCode(this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <pre><code>keytool -exportcert \
+  -alias server-key \
+  -keystore server-keystore.jks \
+  -storepass changeit \
+  -file server-export.crt \
+  -rfc</code></pre>
+                </div>
+
+                <div class="command-block">
+                    <div class="command-header">
+                        <span class="command-title">Supprimer une entrée du keystore</span>
+                        <button class="copy-btn" onclick="copyCode(this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <pre><code>keytool -delete \
+  -alias old-cert \
+  -keystore server-keystore.jks \
+  -storepass changeit</code></pre>
+                </div>
+            </div>
+
+            <div class="workflow-section">
+                <h3>Workflow complet : Configuration mTLS</h3>
+                <div class="workflow-diagram">
+                    <div class="workflow-step">
+                        <div class="workflow-number">1</div>
+                        <div class="workflow-content">
+                            <h4>Générer les clés</h4>
+                            <p>Créer une paire de clés pour le serveur ET pour le client</p>
+                            <code>keytool -genkeypair ...</code>
+                        </div>
+                    </div>
+                    <div class="workflow-arrow">→</div>
+                    <div class="workflow-step">
+                        <div class="workflow-number">2</div>
+                        <div class="workflow-content">
+                            <h4>Créer les CSR</h4>
+                            <p>Générer les demandes de certificat</p>
+                            <code>keytool -certreq ...</code>
+                        </div>
+                    </div>
+                    <div class="workflow-arrow">→</div>
+                    <div class="workflow-step">
+                        <div class="workflow-number">3</div>
+                        <div class="workflow-content">
+                            <h4>Signer avec la CA</h4>
+                            <p>La CA signe les certificats</p>
+                            <code>openssl x509 -req ...</code>
+                        </div>
+                    </div>
+                    <div class="workflow-arrow">→</div>
+                    <div class="workflow-step">
+                        <div class="workflow-number">4</div>
+                        <div class="workflow-content">
+                            <h4>Importer les certs</h4>
+                            <p>Ajouter les certs signés aux keystores</p>
+                            <code>keytool -importcert ...</code>
+                        </div>
+                    </div>
+                    <div class="workflow-arrow">→</div>
+                    <div class="workflow-step">
+                        <div class="workflow-number">5</div>
+                        <div class="workflow-content">
+                            <h4>Créer les TrustStores</h4>
+                            <p>Importer les CA dans les truststores</p>
+                            <code>keytool -importcert ...</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section récapitulatif -->
+        <section id="summary" class="section">
+            <div class="section-header">
+                <h2>Récapitulatif</h2>
+                <p>Les points essentiels à retenir</p>
+            </div>
+
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <h3>TLS</h3>
+                    <ul>
+                        <li>Authentifie le <strong>serveur</strong> uniquement</li>
+                        <li>Le serveur a besoin d'un <strong>KeyStore</strong></li>
+                        <li>Le client a besoin d'un <strong>TrustStore</strong></li>
+                        <li>Adapté aux applications publiques</li>
+                    </ul>
+                </div>
+
+                <div class="summary-card">
+                    <h3>mTLS</h3>
+                    <ul>
+                        <li>Authentifie <strong>client ET serveur</strong></li>
+                        <li>Les deux ont besoin d'un <strong>KeyStore</strong></li>
+                        <li>Les deux ont besoin d'un <strong>TrustStore</strong></li>
+                        <li>Idéal pour les communications inter-services</li>
+                    </ul>
+                </div>
+
+                <div class="summary-card">
+                    <h3>KeyStore</h3>
+                    <ul>
+                        <li>Contient la <strong>clé privée</strong></li>
+                        <li>Contient le <strong>certificat</strong> associé</li>
+                        <li>Prouve <strong>votre identité</strong></li>
+                        <li>Format recommandé : <strong>PKCS12</strong></li>
+                    </ul>
+                </div>
+
+                <div class="summary-card">
+                    <h3>TrustStore</h3>
+                    <ul>
+                        <li>Contient les <strong>certificats CA</strong></li>
+                        <li>Définit la <strong>chaîne de confiance</strong></li>
+                        <li>Vérifie l'identité <strong>des autres</strong></li>
+                        <li>Ne contient <strong>PAS</strong> de clé privée</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <p>Guide TLS & mTLS - Documentation interne</p>
+            <p class="footer-note">Protégez vos communications avec les bonnes pratiques de sécurité</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
